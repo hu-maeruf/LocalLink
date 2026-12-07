@@ -6,9 +6,21 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "locallink.db")
 QUERIES_DIR = Path(__file__).parent / "queries"
 
 def get_db_connection():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, isolation_level=None, timeout=5)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
+
+
+def get_db():
+    conn = get_db_connection()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
 
 def load_sql(filename: str) -> str:
     """Load SQL query from file"""
@@ -16,18 +28,25 @@ def load_sql(filename: str) -> str:
         return f.read().strip()
 
 def init_db():
-    """Initialize database schema and seed data"""
+    """Initialize the database schema and seed data safely on repeated runs."""
     conn = get_db_connection()
-    cursor = conn.cursor()
+    try:
+        init_sql = "\n".join(
+            (
+                "BEGIN IMMEDIATE;",
+                load_sql("schema.sql"),
+                load_sql("seed.sql"),
+                "COMMIT;",
+            )
+        )
+        conn.executescript(init_sql)
+    except Exception:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    finally:
+        conn.close()
 
-    schema_sql = load_sql("schema.sql")
-    cursor.executescript(schema_sql)
-
-    seed_sql = load_sql("seed.sql")
-    cursor.executescript(seed_sql)
-    
-    conn.commit()
-    conn.close()
     print(f"Database initialized at: {DB_PATH}")
 
 if __name__ == "__main__":
