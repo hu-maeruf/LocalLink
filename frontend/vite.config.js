@@ -26,8 +26,8 @@ export default defineConfig(({ mode }) => {
           short_name: "LocalLink",
           description:
             "Understand each other across languages, one conversation at a time.",
-          theme_color: "#f7f8f3",
-          background_color: "#f7f8f3",
+          theme_color: "#edf2eb",
+          background_color: "#edf2eb",
           display: "standalone",
           start_url: "/",
           scope: "/",

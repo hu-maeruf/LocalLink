@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -8,6 +9,16 @@ from app.services import translation_service
 
 
 logger = logging.getLogger(__name__)
+
+
+def _serialize_utc_timestamp(value: str) -> str:
+    if value.endswith("Z"):
+        value = f"{value[:-1]}+00:00"
+    timestamp = datetime.fromisoformat(value)
+    if timestamp.tzinfo is None:
+        # SQLite CURRENT_TIMESTAMP stores UTC without an explicit timezone.
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    return timestamp.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _serialize_message(row, caller_id: int):
@@ -22,7 +33,7 @@ def _serialize_message(row, caller_id: int):
         "explanation": None if is_mine else row["explanation"],
         "suggested_reply": None if is_mine else row["suggested_reply"],
         "translation_status": row["translation_status"],
-        "created_at": row["created_at"],
+        "created_at": _serialize_utc_timestamp(row["created_at"]),
     }
 
 
@@ -95,7 +106,11 @@ def send_message(conn, participant, session_id: str, request_id: UUID, text: str
             "completed",
         )
     except translation_service.TranslationError as exc:
-        logger.warning("Translation failed for message %s: %s", message_id, exc)
+        logger.error(
+            "Translation failed for message %s: %s",
+            message_id,
+            exc,
+        )
         values = (None, None, None, "failed")
 
     with write_transaction(conn):

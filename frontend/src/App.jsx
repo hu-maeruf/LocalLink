@@ -6,6 +6,27 @@ import './App.css'
 const API_ROOT = '/api'
 const SESSION_STORAGE_KEY = 'locallink.participant'
 
+function createRequestId() {
+  if (typeof window.crypto?.randomUUID === 'function') {
+    return window.crypto.randomUUID()
+  }
+
+  const bytes = new Uint8Array(16)
+  if (typeof window.crypto?.getRandomValues === 'function') {
+    window.crypto.getRandomValues(bytes)
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Math.floor(Math.random() * 256)
+    }
+  }
+
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {})
 
@@ -196,7 +217,6 @@ function LandingPage({
       <main>
         <section className="landing-hero">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" /> Conversations, made clearer</p>
             <h1>Different languages.<br /><em>One conversation.</em></h1>
             <p className="hero-description">
               LocalLink helps two people understand each other in real time, with translations
@@ -238,7 +258,6 @@ function LandingPage({
 
         <section className="how-section" id="how-it-works">
           <div>
-            <p className="eyebrow">A simple way to connect</p>
             <h2>Start with a link.<br /><em>Leave with understanding.</em></h2>
           </div>
           <div className="steps-row">
@@ -555,7 +574,7 @@ function App() {
     if (!session || sending) return
 
     const currentPending = pendingSend || {
-      requestId: window.crypto.randomUUID(),
+      requestId: createRequestId(),
       text: draft.trim(),
     }
     if (!currentPending.text) {

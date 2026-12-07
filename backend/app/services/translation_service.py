@@ -62,8 +62,20 @@ def translate(context, source, target, history, text) -> AIResult:
         if not isinstance(content, str):
             raise TypeError("ILMU response content must be a string")
         content = content.strip()
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
-        raise TranslationError("ILMU request failed or returned an invalid response") from exc
+    except httpx.HTTPStatusError as exc:
+        raise TranslationError(
+            f"ILMU returned HTTP {exc.response.status_code}"
+        ) from exc
+    except httpx.TimeoutException as exc:
+        raise TranslationError("ILMU request timed out") from exc
+    except httpx.RequestError as exc:
+        raise TranslationError(
+            f"ILMU connection failed ({type(exc).__name__})"
+        ) from exc
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise TranslationError(
+            f"ILMU returned invalid response data ({type(exc).__name__})"
+        ) from exc
 
     if content.startswith("```"):
         content = (
@@ -76,4 +88,14 @@ def translate(context, source, target, history, text) -> AIResult:
         result_data = json.loads(content)
         return AIResult.model_validate(result_data)
     except (ValueError, ValidationError, TypeError) as exc:
-        raise TranslationError("ILMU returned invalid translation data") from exc
+        if isinstance(exc, ValidationError):
+            errors = "; ".join(
+                f"{'.'.join(str(part) for part in error['loc'])}: {error['type']}"
+                for error in exc.errors(include_input=False)
+            )
+            raise TranslationError(
+                f"ILMU returned invalid translation data ({errors})"
+            ) from exc
+        raise TranslationError(
+            f"ILMU returned invalid translation data ({type(exc).__name__})"
+        ) from exc
