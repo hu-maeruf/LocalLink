@@ -1,80 +1,78 @@
 # LocalLink
 
-## Install dependencies (Windows)
+LocalLink helps two people communicate across languages in a shared, private
+conversation. Messages are translated with context, with explanations and
+suggested replies when available.
 
-From the repository root, run:
+## Features
 
-```powershell
-.\setup.ps1
-```
+- Create or join a two-person session using a code, invite link, or QR code.
+- Choose a conversation context and language from 13 options.
+- Chat with translations, context, and suggested replies.
+- Responsive interface and installable PWA; no account required.
 
-The script creates `.venv` if needed, installs backend packages from
-`requirements.txt`, and installs the frontend packages with `npm ci` using
-`frontend/package-lock.json`. It requires Python and Node.js/npm to be installed.
-It does not create or modify `.env` files or install the ILMU API key.
+## Screenshots
 
-## Run locally
+Replace these image paths with screenshots as the interface evolves.
 
-1. Copy `backend/.env.example` to `backend/.env` and set your `ILMU_API_KEY`.
-   The backend loads this file relative to its source location.
-2. In one PowerShell terminal, start the API:
+### Landing page
+
+![Landing page screenshot placeholder](docs/images/landing-page.png)
+
+### Choosing a context
+
+![Context selection screenshot placeholder](docs/images/context-selection.png)
+
+### In-session conversation
+
+![Session conversation screenshot placeholder](docs/images/session-chat-2.png)
+
+![Session conversation screenshot placeholder](docs/images/session-chat.png)
+
+### Responsive design
+
+![Desktop, tablet, and mobile layout placeholder](docs/images/responsive-design.png)
+
+## Run locally (Windows)
+
+1. Install dependencies from the repository root:
+
+   ```powershell
+   .\setup.ps1
+   ```
+
+2. Copy `backend/.env.example` to `backend/.env` and add your `ILMU_API_KEY`.
+3. Start the API in one terminal:
 
    ```powershell
    Set-Location backend
    ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
    ```
 
-3. In another terminal, start the frontend:
+4. Start the frontend in another terminal:
 
    ```powershell
    Set-Location frontend
    npm run dev
    ```
 
-The Vite development server proxies `/api` requests to `http://127.0.0.1:8000`.
-To use a different backend address, set `VITE_API_PROXY_TARGET` in
-`frontend/.env.local`.
+Vite proxies `/api` to `http://127.0.0.1:8000`. Set
+`VITE_API_PROXY_TARGET` in `frontend/.env.local` to use another backend address.
 
-## Diagnose backend and translation issues
+## Diagnostics and PWA
 
-From the repository root, run the local checks in PowerShell:
+Run local database, configuration, and health checks from `backend`:
 
 ```powershell
-Set-Location backend
 ..\.venv\Scripts\python.exe check.py
 ```
 
-This checks the dotenv key is present without displaying it, SQLite integrity
-and thread access, the FastAPI health endpoint, and the Vite API proxy if it is
-running. To also check the live ILMU integration, run:
+Add `--check-ilmu` to make one live translation request (may use API quota).
+The PWA caches the app shell, not API data; sessions and messages require a
+network connection. Test installation with `npm run build` and `npm run preview`
+from `frontend`.
 
-```powershell
-..\.venv\Scripts\python.exe check.py --check-ilmu
-```
+## Future improvements
 
-The live check sends one synthetic translation request and may use API quota.
-
-## Progressive web app
-
-The frontend includes a web app manifest, installable icons, a service worker,
-and an install prompt where the browser supports one. To test installation,
-build and preview the production frontend from `frontend`:
-
-```powershell
-npm run build
-npm run preview
-```
-
-Installation requires HTTPS in production; `localhost` is allowed for local
-testing. The service worker caches the app shell, not API responses. Creating
-or joining sessions and sending messages still require an internet connection.
-If the app icon changes, regenerate the assets with `npm run generate:pwa-assets`.
-
-## Current user flow
-
-Visitors can create a session or join one using an invite link or session code.
-The creator can display a QR code or copy an invite link. Both participants can
-exchange translated messages, and either participant can close the session.
-Leaving an active session in the browser does not free its participant slot.
-Accounts are not required; participant tokens are kept in the current browser
-session.
+- Add voice-to-voice translation.
+- Build dedicated iOS and Android mobile apps.
