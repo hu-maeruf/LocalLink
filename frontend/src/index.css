@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 3px solid #d7785a;
+  outline-offset: 3px;
+}
