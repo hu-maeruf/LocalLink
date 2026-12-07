@@ -34,6 +34,22 @@ The Vite development server proxies `/api` requests to `http://127.0.0.1:8000`.
 To use a different backend address, set `VITE_API_PROXY_TARGET` in
 `frontend/.env.local`.
 
+## Progressive web app
+
+The frontend includes a web app manifest, installable icons, a service worker,
+and an install prompt where the browser supports one. To test installation,
+build and preview the production frontend from `frontend`:
+
+```powershell
+npm run build
+npm run preview
+```
+
+Installation requires HTTPS in production; `localhost` is allowed for local
+testing. The service worker caches the app shell, not API responses. Creating
+or joining sessions and sending messages still require an internet connection.
+If the app icon changes, regenerate the assets with `npm run generate:pwa-assets`.
+
 ## Current user flow
 
 Visitors can create a session or join one using an invite link or session code.
