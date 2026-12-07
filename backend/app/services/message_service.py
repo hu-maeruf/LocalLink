@@ -38,7 +38,7 @@ def _serialize_message(row, caller_id: int):
 
 
 def send_message(conn, participant, session_id: str, request_id: UUID, text: str):
-    request_id = str(request_id)
+    request_id_str = str(request_id)
     message_id = None
 
     with write_transaction(conn):
@@ -59,7 +59,7 @@ def send_message(conn, participant, session_id: str, request_id: UUID, text: str
 
         existing = conn.execute(
             load_sql("get_message_by_request.sql"),
-            (participant["id"], request_id),
+            (participant["id"], request_id_str),
         ).fetchone()
         if existing is not None:
             return _serialize_message(existing, participant["id"])
@@ -70,7 +70,7 @@ def send_message(conn, participant, session_id: str, request_id: UUID, text: str
             (
                 session_id,
                 participant["id"],
-                request_id,
+                request_id_str,
                 text,
                 participant["language_code"],
                 other["language_code"],
@@ -121,7 +121,7 @@ def send_message(conn, participant, session_id: str, request_id: UUID, text: str
 
     row = conn.execute(
         load_sql("get_message_by_request.sql"),
-        (participant["id"], request_id),
+        (participant["id"], request_id_str),
     ).fetchone()
     return _serialize_message(row, participant["id"])
 
