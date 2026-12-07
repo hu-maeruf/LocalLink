@@ -37,6 +37,8 @@ To use a different backend address, set `VITE_API_PROXY_TARGET` in
 ## Current user flow
 
 Visitors can create a session or join one using an invite link or session code.
-The creator can copy an invite link, both participants can exchange translated
-messages, and either participant can close the session. Accounts are not
-required; participant tokens are kept in the current browser session.
+The creator can display a QR code or copy an invite link. Both participants can
+exchange translated messages, and either participant can close the session.
+Leaving an active session in the browser does not free its participant slot.
+Accounts are not required; participant tokens are kept in the current browser
+session.
