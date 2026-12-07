@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -6,7 +7,18 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(r"C:\Users\hp\Documents\Full Stack\link\New Folder\.env"))
 
-app = FastAPI()
+from app.database import init_db
+from app.routes.messages import router as messages_router
+from app.routes.sessions import router as sessions_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+  init_db()
+  yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
   CORSMiddleware,
@@ -22,3 +34,7 @@ app.add_middleware(
 @app.get("/api/health")
 def health_check():
   return {"status": "ok"}
+
+
+app.include_router(sessions_router, prefix="/api")
+app.include_router(messages_router, prefix="/api")
