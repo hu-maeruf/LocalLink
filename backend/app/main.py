@@ -19,6 +19,6 @@ app.add_middleware(
   allow_headers=["*"],
 )
 
-@app.get("/health")
+@app.get("/api/health")
 def health_check():
-  return {"status": "ok", "message": "LocalLink backend is running!"}
+  return {"status": "ok"}
