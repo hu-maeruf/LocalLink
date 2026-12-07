@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import './App.css'
 
 const API_ROOT = '/api'
@@ -81,6 +82,12 @@ function clearSessionUrl() {
   const url = new URL(window.location.href)
   url.searchParams.delete('session')
   window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+function buildInviteUrl(sessionId) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('session', sessionId)
+  return url.toString()
 }
 
 function mergeMessages(serverMessages, currentMessages) {
@@ -295,6 +302,8 @@ function App() {
   const [sending, setSending] = useState(false)
   const [ending, setEnding] = useState(false)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [showQr, setShowQr] = useState(false)
   const [inviteStatus, setInviteStatus] = useState('')
 
   useEffect(() => {
@@ -372,6 +381,19 @@ function App() {
     }
   }, [screen, session])
 
+  useEffect(() => {
+    if (!showQr) return undefined
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setShowQr(false)
+      }
+    }
+
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [showQr])
+
   const backToLanding = () => {
     clearSessionUrl()
     setScreen('landing')
@@ -403,6 +425,8 @@ function App() {
     setScreen('chat')
     setActionError('')
     setConfirmEnd(false)
+    setConfirmLeave(false)
+    setShowQr(false)
   }
 
   const createSession = async (event) => {
@@ -519,6 +543,7 @@ function App() {
         current ? { ...current, session: { ...current.session, status: 'closed' } } : current
       ))
       setConfirmEnd(false)
+      setConfirmLeave(false)
     } catch (error) {
       setActionError(error.message)
     } finally {
@@ -528,14 +553,26 @@ function App() {
 
   const copyInviteLink = async () => {
     if (!session) return
-    const inviteUrl = new URL(window.location.href)
-    inviteUrl.searchParams.set('session', session.sessionId)
     try {
-      await window.navigator.clipboard.writeText(inviteUrl.toString())
+      await window.navigator.clipboard.writeText(buildInviteUrl(session.sessionId))
       setInviteStatus('Invite link copied')
     } catch {
       setInviteStatus(`Clipboard unavailable. Share this session code: ${session.sessionId}`)
     }
+  }
+
+  const requestLeave = () => {
+    if (isClosed) {
+      leaveSession()
+      return
+    }
+    setConfirmEnd(false)
+    setConfirmLeave(true)
+  }
+
+  const requestEnd = () => {
+    setConfirmLeave(false)
+    setConfirmEnd(true)
   }
 
   const leaveSession = () => {
@@ -543,6 +580,8 @@ function App() {
     setSession(null)
     setConversation(null)
     setConfirmEnd(false)
+    setConfirmLeave(false)
+    setShowQr(false)
     setInviteStatus('')
     backToLanding()
   }
@@ -666,7 +705,7 @@ function App() {
       {screen === 'chat' && session && (
         <main className="chat-page">
           <header className="topbar chat-topbar">
-            <Brand asButton onClick={leaveSession} />
+            <Brand asButton onClick={requestLeave} />
             <div className="chat-topbar-center">
               <span className={`status-pill ${isClosed ? 'status-closed' : ''}`}>
                 <span className="status-dot" />
@@ -674,7 +713,7 @@ function App() {
               </span>
               <span className="session-code">Session · {session.sessionId.slice(-6).toUpperCase()}</span>
             </div>
-            <button className="text-button back-button" type="button" onClick={leaveSession}>Leave</button>
+            <button className="text-button back-button" type="button" onClick={requestLeave}>Leave</button>
           </header>
 
           <section className="chat-layout">
@@ -689,13 +728,25 @@ function App() {
                 </p>
               </div>
               <div className="chat-actions">
-                {session.isCreator && !isClosed && (
-                  <button className="button button-secondary invite-button" type="button" onClick={copyInviteLink}>
-                    Copy invite link
-                  </button>
+                {session.isCreator && !isClosed && participantCount < 2 && (
+                  <>
+                    <button
+                      className="button button-secondary invite-button"
+                      type="button"
+                      onClick={() => {
+                        setInviteStatus('')
+                        setShowQr(true)
+                      }}
+                    >
+                      Show invite QR
+                    </button>
+                    <button className="button button-secondary invite-button" type="button" onClick={copyInviteLink}>
+                      Copy invite link
+                    </button>
+                  </>
                 )}
-                {!isClosed && !confirmEnd && (
-                  <button className="button button-close" type="button" onClick={() => setConfirmEnd(true)}>
+                {!isClosed && !confirmEnd && !confirmLeave && (
+                  <button className="button button-close" type="button" onClick={requestEnd}>
                     Close session
                   </button>
                 )}
@@ -712,6 +763,22 @@ function App() {
                   <button className="button button-secondary" type="button" onClick={() => setConfirmEnd(false)}>Keep open</button>
                   <button className="button button-danger" type="button" onClick={endSession} disabled={ending}>
                     {ending ? 'Closing…' : 'Close session'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {confirmLeave && !isClosed && (
+              <div className="confirm-banner leave-banner" role="alert">
+                <span>
+                  Leave this browser? The session stays open and your place won’t be freed. You may not be able to rejoin.
+                </span>
+                <div>
+                  <button className="button button-secondary" type="button" onClick={() => setConfirmLeave(false)}>
+                    Stay here
+                  </button>
+                  <button className="button button-danger" type="button" onClick={leaveSession}>
+                    Leave anyway
                   </button>
                 </div>
               </div>
@@ -826,10 +893,54 @@ function App() {
             </form>
             <div className="chat-bottom">
               <span>LocalLink · A little more understanding</span>
-              {!isClosed && <button className="text-button" type="button" onClick={() => setConfirmEnd(true)}>End conversation</button>}
+              {!isClosed && !confirmEnd && !confirmLeave && (
+                <button className="text-button" type="button" onClick={requestEnd}>End conversation</button>
+              )}
               {isClosed && <button className="text-button" type="button" onClick={leaveSession}>Back to home</button>}
             </div>
           </section>
+          {showQr && !isClosed && session.isCreator && participantCount < 2 && (
+            <div
+              className="qr-overlay"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setShowQr(false)
+              }}
+            >
+              <section className="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+                <button
+                  className="qr-close"
+                  type="button"
+                  autoFocus
+                  aria-label="Close invite QR"
+                  onClick={() => setShowQr(false)}
+                >
+                  ×
+                </button>
+                <p className="eyebrow">Bring someone in</p>
+                <h2 id="qr-title">Scan to join the conversation</h2>
+                <p className="qr-description">
+                  Ask the other person to scan this with their phone camera, then choose their language.
+                </p>
+                <div className="qr-code-frame">
+                  <QRCodeSVG
+                    value={buildInviteUrl(session.sessionId)}
+                    size={216}
+                    level="M"
+                    bgColor="#fffefa"
+                    fgColor="#1c3028"
+                    title="QR code for the LocalLink session invite"
+                  />
+                </div>
+                <p className="qr-session-code">
+                  Session code <code>{session.sessionId}</code>
+                </p>
+                <button className="button button-primary qr-copy-button" type="button" onClick={copyInviteLink}>
+                  Copy invite link
+                </button>
+                {inviteStatus && <p className="qr-status" role="status">{inviteStatus}</p>}
+              </section>
+            </div>
+          )}
         </main>
       )}
     </div>
