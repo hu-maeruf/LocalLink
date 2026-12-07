@@ -15,7 +15,8 @@ It does not create or modify `.env` files or install the ILMU API key.
 
 ## Run locally
 
-1. Configure `ILMU_API_KEY` in the dotenv file used by the backend.
+1. Copy `backend/.env.example` to `backend/.env` and set your `ILMU_API_KEY`.
+   The backend loads this file relative to its source location.
 2. In one PowerShell terminal, start the API:
 
    ```powershell
@@ -33,6 +34,25 @@ It does not create or modify `.env` files or install the ILMU API key.
 The Vite development server proxies `/api` requests to `http://127.0.0.1:8000`.
 To use a different backend address, set `VITE_API_PROXY_TARGET` in
 `frontend/.env.local`.
+
+## Diagnose backend and translation issues
+
+From the repository root, run the local checks in PowerShell:
+
+```powershell
+Set-Location backend
+..\.venv\Scripts\python.exe check.py
+```
+
+This checks the dotenv key is present without displaying it, SQLite integrity
+and thread access, the FastAPI health endpoint, and the Vite API proxy if it is
+running. To also check the live ILMU integration, run:
+
+```powershell
+..\.venv\Scripts\python.exe check.py --check-ilmu
+```
+
+The live check sends one synthetic translation request and may use API quota.
 
 ## Progressive web app
 
