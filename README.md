@@ -25,9 +25,9 @@ Replace these image paths with screenshots as the interface evolves.
 
 ### In-session conversation
 
-![Session conversation screenshot placeholder](docs/images/session-chat-2.png)
-
 ![Session conversation screenshot placeholder](docs/images/session-chat.png)
+
+![Session conversation screenshot placeholder](docs/images/session-chat-2.png)
 
 ### Responsive design
 
