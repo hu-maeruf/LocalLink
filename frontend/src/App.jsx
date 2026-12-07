@@ -217,7 +217,6 @@ function LandingPage({
       <main>
         <section className="landing-hero">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" /> Conversations, made clearer</p>
             <h1>Different languages.<br /><em>One conversation.</em></h1>
             <p className="hero-description">
               LocalLink helps two people understand each other in real time, with translations
@@ -259,7 +258,6 @@ function LandingPage({
 
         <section className="how-section" id="how-it-works">
           <div>
-            <p className="eyebrow">A simple way to connect</p>
             <h2>Start with a link.<br /><em>Leave with understanding.</em></h2>
           </div>
           <div className="steps-row">
