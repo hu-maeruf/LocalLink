@@ -1,5 +1,6 @@
 import sqlite3
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "locallink.db")
@@ -20,6 +21,18 @@ def get_db():
         yield conn
     finally:
         conn.close()
+
+
+@contextmanager
+def write_transaction(conn):
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+        conn.execute("COMMIT")
+    except Exception:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
 
 
 def load_sql(filename: str) -> str:
