@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
 import './App.css'
 
 const API_ROOT = '/api'
@@ -160,7 +161,14 @@ function Brand({ onClick, asButton = false }) {
   return <div className="brand">{content}</div>
 }
 
-function LandingPage({ onCreate, onJoin }) {
+function LandingPage({
+  onCreate,
+  onJoin,
+  onInstall,
+  isInstalled,
+  installMessage,
+  onDismissInstallMessage,
+}) {
   return (
     <>
       <header className="topbar landing-topbar">
@@ -168,10 +176,22 @@ function LandingPage({ onCreate, onJoin }) {
         <a className="topbar-note" href="#how-it-works">
           A little more understanding
         </a>
+        {!isInstalled && (
+          <button className="text-button install-button" type="button" onClick={onInstall}>
+            Install app
+          </button>
+        )}
         <button className="text-button" type="button" onClick={onJoin}>
           Join a session <ArrowIcon />
         </button>
       </header>
+
+      {installMessage && (
+        <p className="install-feedback" role="status">
+          {installMessage}
+          <button type="button" onClick={onDismissInstallMessage} aria-label="Dismiss install message">×</button>
+        </p>
+      )}
 
       <main>
         <section className="landing-hero">
@@ -282,6 +302,14 @@ function FormShell({ eyebrow, title, description, children, onBack }) {
 
 function App() {
   const [initialState] = useState(getInitialState)
+  const [isOnline, setIsOnline] = useState(() => window.navigator.onLine)
+  const [installPrompt, setInstallPrompt] = useState(null)
+  const [installMessage, setInstallMessage] = useState('')
+  const [isInstalled, setIsInstalled] = useState(() => (
+    window.navigator.standalone === true ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
+  ))
+  const [pwaError, setPwaError] = useState('')
   const [screen, setScreen] = useState(initialState.screen)
   const [session, setSession] = useState(initialState.session)
   const [joinSessionId, setJoinSessionId] = useState(initialState.joinSessionId)
@@ -305,6 +333,40 @@ function App() {
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [showQr, setShowQr] = useState(false)
   const [inviteStatus, setInviteStatus] = useState('')
+  const {
+    offlineReady: [offlineReady, setOfflineReady],
+    needRefresh: [needRefresh, setNeedRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegisterError(error) {
+      setPwaError(error instanceof Error ? error.message : String(error))
+    },
+  })
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true)
+    const handleOffline = () => setIsOnline(false)
+    const handleBeforeInstall = (event) => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+    const handleInstalled = () => {
+      setInstallPrompt(null)
+      setIsInstalled(true)
+      setInstallMessage('LocalLink is installed on this device.')
+    }
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+    window.addEventListener('appinstalled', handleInstalled)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      window.removeEventListener('appinstalled', handleInstalled)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -561,6 +623,43 @@ function App() {
     }
   }
 
+  const installApp = async () => {
+    setInstallMessage('')
+    if (!installPrompt) {
+      setInstallMessage('Use your browser menu and choose Install or Add to Home Screen.')
+      return
+    }
+
+    try {
+      await installPrompt.prompt()
+      const choice = await installPrompt.userChoice
+      if (choice.outcome === 'accepted') {
+        setIsInstalled(true)
+        setInstallMessage('LocalLink is being installed on this device.')
+      } else {
+        setInstallMessage('Installation was dismissed. You can try again from your browser menu.')
+      }
+    } catch (error) {
+      setInstallMessage(`The install prompt could not be opened: ${error.message}`)
+    } finally {
+      setInstallPrompt(null)
+    }
+  }
+
+  const applyPwaUpdate = async () => {
+    try {
+      await updateServiceWorker(true)
+    } catch (error) {
+      setPwaError(`The update could not be applied: ${error.message}`)
+    }
+  }
+
+  const dismissPwaNotice = () => {
+    setOfflineReady(false)
+    setNeedRefresh(false)
+    setPwaError('')
+  }
+
   const requestLeave = () => {
     if (isClosed) {
       leaveSession()
@@ -591,6 +690,32 @@ function App() {
 
   return (
     <div className="app-shell">
+      {!isOnline && (
+        <div className="offline-banner" role="status">
+          You’re offline. The app can open, but joining sessions and sending messages need internet.
+        </div>
+      )}
+      {(offlineReady || needRefresh || pwaError) && (
+        <div className="pwa-banner" role="status">
+          <span>
+            {pwaError
+              ? `Service worker problem: ${pwaError}`
+              : needRefresh
+                ? 'A LocalLink update is ready.'
+                : 'LocalLink is ready to open offline. Live sessions still need internet.'}
+          </span>
+          <div className="pwa-banner-actions">
+            {needRefresh && (
+              <button className="button button-primary" type="button" onClick={applyPwaUpdate}>
+                Update app
+              </button>
+            )}
+            <button className="pwa-dismiss" type="button" onClick={dismissPwaNotice} aria-label="Dismiss PWA notice">
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       {initialError && (
         <div className="global-notice" role="status">
           {initialError}
@@ -599,7 +724,14 @@ function App() {
       )}
 
       {screen === 'landing' && (
-        <LandingPage onCreate={showCreate} onJoin={showJoin} />
+        <LandingPage
+          onCreate={showCreate}
+          onJoin={showJoin}
+          onInstall={installApp}
+          isInstalled={isInstalled}
+          installMessage={installMessage}
+          onDismissInstallMessage={() => setInstallMessage('')}
+        />
       )}
 
       {screen === 'create' && (
