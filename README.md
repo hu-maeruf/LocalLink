@@ -13,7 +13,7 @@ suggested replies when available.
 
 ## Live Demo
 
-[LocalLink](https://local-link-maeruf.vercel.app/)
+[LocalLink](https://local-link-henna-seven.vercel.app/)
 
 ## Screenshots
 
