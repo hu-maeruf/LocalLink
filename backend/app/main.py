@@ -23,7 +23,7 @@ app = FastAPI(lifespan=lifespan)
 app.add_middleware(
   CORSMiddleware,
   allow_origins=[
-    "https://local-link-6ygz35o5d-maeruf.vercel.app/",
+    "https://local-link-henna-seven.vercel.app",
   ],
   allow_credentials=False,
   allow_methods=["*"],
