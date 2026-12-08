@@ -30,5 +30,5 @@ class MessageRequest(BaseModel):
 
 class AIResult(BaseModel):
     translation: Annotated[AIText, StringConstraints(max_length=2000)]
-    explanation: Annotated[AIText, StringConstraints(max_length=500)]
+    explanation: Annotated[AIText, StringConstraints(max_length=2000)]
     suggested_reply: Annotated[AIText, StringConstraints(max_length=500)]
