@@ -11,6 +11,10 @@ suggested replies when available.
 - Chat with translations, context, and suggested replies.
 - Responsive interface and installable PWA; no account required.
 
+## Live Demo
+
+[LocalLink](https://local-link-maeruf.vercel.app/)
+
 ## Screenshots
 
 Replace these image paths with screenshots as the interface evolves.
